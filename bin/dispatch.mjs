@@ -29,6 +29,7 @@ function parseCliArgs(argv) {
       if (
         key === 'dry-run' ||
         key === 'no-dsh-stored-auth' ||
+        key === 'no-tuning' ||
         key === 'force-branch' ||
         key === 'help'
       ) {
@@ -72,8 +73,8 @@ function printHelp() {
 Usage:
   dispatch doctor
   dispatch route --task <text> [--task-file <path>] [--cwd <dir>] [--files-count <n>] [--risk low|medium|high] [--mode readonly|inplace|worktree] [--worker self|codex|dsh|claude|gemini|qwen] [--model <id>] [--effort <level>]
-  dispatch run --worker codex|dsh|claude|gemini|qwen (--task <text> | --task-file <path>) [--cwd <dir>] [--mode readonly|inplace|worktree] [--tier light|standard|heavy] [--timeout <sec>] [--model <id>] [--effort <level>] [--constraint <text>] [--no-dsh-stored-auth] [--dry-run]
-  dispatch resume --run-id <id> (--task <text> | --task-file <path>) [--timeout <sec>] [--model <id>] [--effort <level>] [--constraint <text>] [--dry-run]
+  dispatch run --worker codex|dsh|claude|gemini|qwen (--task <text> | --task-file <path>) [--cwd <dir>] [--mode readonly|inplace|worktree] [--tier light|standard|heavy] [--timeout <sec>] [--model <id>] [--effort <level>] [--constraint <text>] [--no-dsh-stored-auth] [--no-tuning] [--dry-run]
+  dispatch resume --run-id <id> (--task <text> | --task-file <path>) [--timeout <sec>] [--model <id>] [--effort <level>] [--constraint <text>] [--no-tuning] [--dry-run]
   dispatch inspect --run-id <id>
   dispatch list [--limit <n>]
   dispatch watch [--run-id <id>] [--interval <ms>]
@@ -171,6 +172,7 @@ async function main() {
       task,
       constraints: Array.isArray(flags.constraint) ? flags.constraint : [],
       useDshStoredAuth: flags['no-dsh-stored-auth'] ? false : undefined,
+      noTuning: Boolean(flags['no-tuning']),
       dryRun: Boolean(flags['dry-run']),
     });
     const code = result.dryRun || result.status === 'ok' ? 0 : 1;
@@ -190,6 +192,7 @@ async function main() {
       model: typeof flags.model === 'string' ? flags.model : undefined,
       effort: typeof flags.effort === 'string' ? flags.effort : undefined,
       constraints: Array.isArray(flags.constraint) ? flags.constraint : [],
+      noTuning: Boolean(flags['no-tuning']),
       dryRun: Boolean(flags['dry-run']),
     });
     const code = result.dryRun || result.status === 'ok' ? 0 : 1;

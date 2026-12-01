@@ -221,5 +221,22 @@
       "rewrite",
       "major refactor"
     ]
+  },
+  "promptTuning": {
+    "codex": {
+      "enabled": true,
+      "modes": [
+        "inplace",
+        "worktree"
+      ],
+      "title": "Implementation Discipline (Anti-Defensive Coding)",
+      "rules": [
+        "Fail fast — never swallow errors: do NOT wrap logic in broad try/catch blocks that silently return null, empty, or fallback values unless explicitly requested. Let unexpected errors surface clearly.",
+        "Validate only at real system boundaries (untrusted CLI/user input, external API/network responses, disk/config parsing). Inside internal functions and modules, trust established types and invariants — do NOT add repetitive defensive null/typeof/optional-chaining checks for impossible states.",
+        "No speculative fallbacks or legacy shims: do NOT add unrequested backward-compatibility layers, dual-path fallbacks, or dead 'just-in-case' branches. When refactoring, cleanly replace the old code.",
+        "Minimal, direct code only: write the simplest direct implementation for the exact task. Do NOT add unrequested wrapper abstractions, extra config knobs, or defensive boilerplate.",
+        "Handle only specific, expected error conditions that have a real recovery path; avoid boilerplate error-handling bloat."
+      ]
+    }
   }
 }

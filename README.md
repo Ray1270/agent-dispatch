@@ -114,6 +114,7 @@ node bin/dispatch.mjs cleanup-worktree --run-id "<run-id>"
 ## 模型分档、安全护栏与状态目录
 
 - **模型与思考强度分档**：`routing.json` 的 `tiers` 按 `light`（只读）、`standard`（常规）、`heavy`（高风险/worktree/大任务）自动调整思考强度与超时（如 Codex 默认 `medium` / `high` / `ultra`，heavy 自动 1200s），也可随时通过 `--model` 与 `--effort` 单次覆盖。
+- **Codex 防御性编程特调（`promptTuning`）**：在写入模式（`inplace` / `worktree`）派发给 `codex` 时，自动注入「Fail fast 不吞错、仅在真实系统边界校验、不加猜测性 fallback/兼容层、保持极简直接实现」的编码纪律；`readonly` 自动跳过，可在 `routing.json` 中自定义或通过 `--no-tuning` 单次关闭。
 - **硬性禁止护栏**：自动提示 worker 禁止 `git push`、删分支/强推、修改项目外全局配置；高风险或并行任务支持隔离 Git `worktree`；非 Git 目录自动做执行前后文件哈希快照对比。
 - **不污染业务仓库**：所有运行日志、diff 补丁、`sessionId` 与可编辑 `routing.json` 统一保存在 `~/.agent-dispatch/`（可通过环境变量 `AGENT_DISPATCH_HOME` 迁移到任意磁盘）。
 

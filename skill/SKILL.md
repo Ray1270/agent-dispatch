@@ -80,7 +80,7 @@ node "<AGENT_DISPATCH_ROOT>/bin/dispatch.mjs" run --worker <codex|dsh> --mode <r
 
 `dispatch.mjs run` 返回 JSON 结果后，**绝不能只转述 worker 自己的结论**，必须亲自验收：
 1. 检查返回的 `status`、`exitCode`、`timedOut`、`errors`、`changedFiles`、`diffStat`。
-2. 若有代码/文件改动，阅读 `artifacts.diffFile`（`diff.patch` 或 `snapshot-diff.json`），核对是否改超范围或遗漏边界。
+2. 若有代码/文件改动，阅读 `artifacts.diffFile`（`diff.patch` 或 `snapshot-diff.json`），核对是否改超范围或遗漏边界；**若本次由 `codex` 执行，额外重点检查是否存在多余的空/宽泛 `try-catch` 吞错、内部不可能状态的冗余判空，或未要求的兼容性 fallback 兜底代码**，如有则在汇报中明确标出。
 3. 在 `effectiveCwd`（注意：`worktree` 模式下是 `worktreePath`）实际运行验证命令（测试、构建、语法检查或只读核对）。
 4. 向用户汇报：
    - 验收结论（通过 / 未通过）与实际运行命令输出

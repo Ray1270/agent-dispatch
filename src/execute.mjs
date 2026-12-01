@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { getAdapter } from './adapters/index.mjs';
 import { ensureUserConfig, getDshAuthPatchPath, getStateDir, loadConfig } from './config.mjs';
-import { buildWorkerPrompt } from './prompt.mjs';
+import { buildWorkerPrompt, shouldApplyTuning } from './prompt.mjs';
 import { runProcess } from './runner.mjs';
 import { createRunDir, generateRunId, loadRunMeta, saveRunMeta } from './store.mjs';
 import {
@@ -99,6 +99,8 @@ export async function executeRun(params) {
 
   const backend = resolveBackend(adapter);
   const warnings = [];
+  const workerTuning = params.noTuning ? null : (config?.promptTuning?.[worker] || null);
+  const promptTuningApplied = shouldApplyTuning(workerTuning, mode);
 
   if (params.dryRun) {
     const previewPrompt = buildWorkerPrompt({
@@ -107,6 +109,7 @@ export async function executeRun(params) {
       isGit: gitRepo,
       cwd,
       constraints: params.constraints,
+      tuning: workerTuning,
     });
     const fakeLastMsg = path.join(stateDir, 'runs', '<run-id>', 'last-message.txt');
     const prep = typeof adapter.prepareRun === 'function'
@@ -142,6 +145,7 @@ export async function executeRun(params) {
       command: backend.command,
       args,
       timeoutSec,
+      promptTuningApplied,
       useStoredCredentials: worker === 'dsh' ? useStoredCredentials : undefined,
       dshOverridePatch: prep.dshOverridePatch || undefined,
       warnings,
@@ -187,6 +191,7 @@ export async function executeRun(params) {
     isGit: gitRepo,
     cwd: effectiveCwd,
     constraints: params.constraints,
+    tuning: workerTuning,
   });
   fs.writeFileSync(promptFile, fullPrompt, 'utf8');
 
@@ -235,6 +240,7 @@ export async function executeRun(params) {
     worktreePath: worktreeInfo?.worktreePath || null,
     useStoredCredentials: worker === 'dsh' ? useStoredCredentials : null,
     timeoutSec,
+    promptTuningApplied,
     warnings,
     artifacts,
     startedAt,
@@ -328,6 +334,7 @@ export async function executeRun(params) {
     worktreePath: worktreeInfo?.worktreePath || null,
     useStoredCredentials: worker === 'dsh' ? useStoredCredentials : null,
     timeoutSec,
+    promptTuningApplied,
     exitCode: proc.exitCode,
     timedOut: proc.timedOut,
     durationMs: proc.durationMs,
@@ -404,6 +411,8 @@ export async function executeResume(params) {
 
   const backend = resolveBackend(adapter);
   const warnings = [];
+  const workerTuning = params.noTuning ? null : (config?.promptTuning?.[worker] || null);
+  const promptTuningApplied = shouldApplyTuning(workerTuning, mode);
 
   if (params.dryRun) {
     const previewPrompt = buildWorkerPrompt({
@@ -412,6 +421,7 @@ export async function executeResume(params) {
       isGit: gitRepo,
       cwd: effectiveCwd,
       constraints: params.constraints,
+      tuning: workerTuning,
     });
     const fakeLastMsg = path.join(stateDir, 'runs', '<run-id>', 'last-message.txt');
     const prep = typeof adapter.prepareRun === 'function'
@@ -447,6 +457,7 @@ export async function executeResume(params) {
       command: backend.command,
       args,
       timeoutSec,
+      promptTuningApplied,
       dshOverridePatch: prep.dshOverridePatch || undefined,
       warnings,
       promptPreview: previewPrompt,
@@ -473,6 +484,7 @@ export async function executeResume(params) {
     isGit: gitRepo,
     cwd: effectiveCwd,
     constraints: params.constraints,
+    tuning: workerTuning,
   });
   fs.writeFileSync(promptFile, fullPrompt, 'utf8');
 
@@ -521,6 +533,7 @@ export async function executeResume(params) {
     worktreePath: parentMeta.worktreePath || null,
     useStoredCredentials: worker === 'dsh' ? useStoredCredentials : null,
     timeoutSec,
+    promptTuningApplied,
     warnings,
     artifacts,
     startedAt,
@@ -614,6 +627,7 @@ export async function executeResume(params) {
     worktreePath: parentMeta.worktreePath || null,
     useStoredCredentials: worker === 'dsh' ? useStoredCredentials : null,
     timeoutSec,
+    promptTuningApplied,
     exitCode: proc.exitCode,
     timedOut: proc.timedOut,
     durationMs: proc.durationMs,

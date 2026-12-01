@@ -130,3 +130,67 @@ test('CLI run --dry-run works with mock CLAUDE_BIN, GEMINI_BIN, and QWEN_BIN', (
     fs.rmSync(tempState, { recursive: true, force: true });
   }
 });
+
+test('CLI run --dry-run applies codex promptTuning in writable modes and skips with --no-tuning or readonly', () => {
+  const tempState = fs.mkdtempSync(path.join(os.tmpdir(), 'dispatch-cli-tuning-'));
+  try {
+    const inplacePlan = runCli(
+      [
+        'run',
+        '--worker',
+        'codex',
+        '--mode',
+        'inplace',
+        '--cwd',
+        PROJECT_ROOT,
+        '--task',
+        'Refactor module',
+        '--dry-run',
+      ],
+      { AGENT_DISPATCH_HOME: tempState }
+    );
+    assert.equal(inplacePlan.promptTuningApplied, true);
+    assert.ok(inplacePlan.promptPreview.includes('Implementation Discipline (Anti-Defensive Coding)'));
+
+    const noTuningPlan = runCli(
+      [
+        'run',
+        '--worker',
+        'codex',
+        '--mode',
+        'inplace',
+        '--no-tuning',
+        '--cwd',
+        PROJECT_ROOT,
+        '--task',
+        'Refactor module',
+        '--dry-run',
+      ],
+      { AGENT_DISPATCH_HOME: tempState }
+    );
+    assert.equal(noTuningPlan.promptTuningApplied, false);
+    assert.equal(
+      noTuningPlan.promptPreview.includes('Implementation Discipline (Anti-Defensive Coding)'),
+      false
+    );
+
+    const readonlyPlan = runCli(
+      [
+        'run',
+        '--worker',
+        'codex',
+        '--mode',
+        'readonly',
+        '--cwd',
+        PROJECT_ROOT,
+        '--task',
+        'Inspect module',
+        '--dry-run',
+      ],
+      { AGENT_DISPATCH_HOME: tempState }
+    );
+    assert.equal(readonlyPlan.promptTuningApplied, false);
+  } finally {
+    fs.rmSync(tempState, { recursive: true, force: true });
+  }
+});
